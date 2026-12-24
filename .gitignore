@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.npz
+
+# Never upload real student data
+*.csv
+*.xlsx
+!docs/sample/class-list.csv

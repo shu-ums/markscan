@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Blocks every connection to other websites. Student data cannot leave the phone. -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MarkScan</title>
+  <meta name="description" content="Scan exam marks into a spreadsheet, on your phone.">
+  <meta name="theme-color" content="#F7F6F2">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="lib/tesseract.min.js" defer></script>
+  <script src="lib/xlsx.mini.min.js" defer></script>
+  <script src="js/app.js" type="module"></script>
+</head>
+<body>
+
+<!-- Each <section> is one screen. app.js shows one at a time. -->
+
+<section id="screen-install" class="screen" hidden>
+  <p class="step">One time only</p>
+  <h1>Add MarkScan to your phone</h1>
+  <p>No app store, no file to download, no security warnings.</p>
+  <ol class="steps">
+    <li>Open this page in Chrome</li>
+    <li>Tap the menu (three dots), then <b>Add to Home screen</b></li>
+    <li>Open MarkScan from your home screen</li>
+  </ol>
+  <p class="quiet">Your phone will ask to use the camera when you scan. Student data stays on this phone.</p>
+  <p id="offline-status" class="quiet" role="status">Getting ready to work without internet...</p>
+  <div class="actions"><button id="install-done" class="primary">Got it</button></div>
+</section>
+
+<section id="screen-setup" class="screen" hidden>
+  <p class="step">Step 1 of 4</p>
+  <h1>Set up your class</h1>
+  <div id="old-classes"></div>
+  <h2>New class</h2>
+  <p>Add your class list once. It is used to check every scan.</p>
+  <label class="file-button">
+    <input id="roster-file" type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel">
+    <span>Choose class list</span>
+  </label>
+  <p class="quiet">A .csv file with the columns ID, Name, Section. In Excel: File, Save As, CSV.</p>
+  <p id="roster-problem" class="note" role="alert" hidden></p>
+  <div id="roster-preview" hidden>
+    <p id="roster-count" class="good"></p>
+    <table><thead><tr><th>ID</th><th>Name</th><th>Section</th></tr></thead><tbody id="roster-rows"></tbody></table>
+  </div>
+  <div class="actions"><button id="setup-continue" class="primary" disabled>Continue</button></div>
+</section>
+
+<section id="screen-exam" class="screen" hidden>
+  <button class="back">Back</button>
+  <p class="step">Step 1 of 4</p>
+  <h1>What are you marking?</h1>
+  <div id="layout-choices" role="radiogroup" aria-label="Exam type"></div>
+  <div id="quiz-options" class="panel" hidden>
+    <label>Maximum marks <input id="quiz-max" type="text" inputmode="decimal" value="20"></label>
+    <p class="quiet">For the printable MarkScan quiz page. <a href="docs/quiz-front-page.pdf" download>Save the page to print</a></p>
+  </div>
+  <div id="midterm-options" class="panel" hidden>
+    <label>Number of questions <select id="question-count"></select></label>
+    <p class="quiet">Maximum marks for each question</p>
+    <div id="question-maximums"></div>
+  </div>
+  <div id="saved-options" class="panel buttons-row" hidden>
+    <button id="layout-share">Share</button>
+    <button id="layout-delete">Delete</button>
+  </div>
+  <button id="layout-edit">Move the boxes for this layout</button>
+  <button id="layout-new">Custom: draw a new layout</button>
+  <label class="file-button">
+    <input id="layout-file" type="file" accept=".json,application/json">
+    <span>Add a layout from a colleague</span>
+  </label>
+  <label class="tick"><input id="buzz" type="checkbox"> Buzz when a script is saved</label>
+  <p id="exam-problem" class="note" role="alert" hidden></p>
+  <div class="actions"><button id="start-scanning" class="primary">Start scanning</button></div>
+</section>
+
+<section id="screen-scan" class="screen" hidden>
+  <button class="back">Back</button>
+  <p id="scan-step" class="step">Step 2 of 4</p>
+  <h1 id="scan-title">Scan the front page</h1>
+  <div id="stage">
+    <video id="video" playsinline muted></video>
+    <div id="scan-frame" class="frame"></div>
+    <p id="stage-message" role="status"></p>
+  </div>
+  <p id="scan-help">Line up the edges of the paper with the blue frame.</p>
+  <div class="spread">
+    <p id="scan-counter" class="quiet"></p>
+    <button id="see-results" class="link">See results</button>
+  </div>
+  <label class="file-button small">
+    <input id="photo-file" type="file" accept="image/*">
+    <span>Use a photo instead</span>
+  </label>
+  <div class="actions"><button id="capture" class="primary">Turn on camera</button></div>
+</section>
+
+<section id="screen-adjust" class="screen" hidden>
+  <button class="back">Back</button>
+  <p id="adjust-step" class="step">Step 2 of 4</p>
+  <h1>Line up the boxes</h1>
+  <p id="adjust-help">Drag the blue frame until its edges match the paper.</p>
+  <div id="adjust-stage"><canvas id="adjust-photo"></canvas><div id="adjust-frame" class="frame"></div></div>
+  <div class="nudges">
+    <button data-nudge="left" aria-label="Move left">&larr;</button>
+    <button data-nudge="up" aria-label="Move up">&uarr;</button>
+    <button data-nudge="down" aria-label="Move down">&darr;</button>
+    <button data-nudge="right" aria-label="Move right">&rarr;</button>
+    <button data-nudge="smaller">Smaller</button>
+    <button data-nudge="bigger">Bigger</button>
+  </div>
+  <div class="actions"><button id="adjust-done" class="primary">Read the marks</button></div>
+</section>
+
+<section id="screen-confirm" class="screen" hidden>
+  <button class="back">Back</button>
+  <p class="step">Step 3 of 4</p>
+  <h1>Check and save</h1>
+  <div id="confirm-photo"><img id="confirm-image" alt="Photo of the front page"><div id="confirm-frame" class="frame"></div></div>
+  <button id="open-adjust" class="link">Boxes in the wrong place? Move them</button>
+  <div id="confirm-fields"></div>
+  <p id="confirm-problem" class="note" role="alert" hidden></p>
+  <div class="actions two">
+    <button id="retake">Retake</button>
+    <button id="save-row" class="primary">Save and next</button>
+  </div>
+</section>
+
+<section id="screen-results" class="screen" hidden>
+  <button class="back">Back</button>
+  <p class="step">Step 4 of 4</p>
+  <h1>Marks sheet</h1>
+  <p id="results-summary"></p>
+  <p class="quiet">Tap a row to fix it. Sort in Excel after saving.</p>
+  <div id="results-rows"></div>
+  <details id="missing" hidden><summary></summary><ul></ul></details>
+  <p id="results-status" class="good" role="status"></p>
+  <div class="actions">
+    <button id="save-excel" class="primary">Save Excel file to phone</button>
+    <button id="share-csv">Share as CSV</button>
+  </div>
+</section>
+
+<section id="screen-editor" class="screen" hidden>
+  <button class="back">Back</button>
+  <p class="step">One time only</p>
+  <h1>Mark the boxes</h1>
+  <p>Drag a box over each field. Pull its corner to resize it. Tap a box to change its label.</p>
+  <div class="spread">
+    <button id="editor-add">Add a box</button>
+    <label class="inline">Zoom <select id="editor-zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select></label>
+  </div>
+  <div id="editor-scroll"><div id="editor-page"></div></div>
+  <div id="editor-panel" class="panel" hidden>
+    <label>This box is <select id="editor-key"></select></label>
+    <label id="editor-max-label">Maximum marks <input id="editor-max" type="text" inputmode="decimal"></label>
+    <div class="buttons-row">
+      <button id="editor-next">Next question below</button>
+      <button id="editor-remove">Remove box</button>
+    </div>
+  </div>
+  <label class="tick"><input id="editor-sum" type="checkbox"> Always add up the total for me</label>
+  <label>Layout name <input id="editor-name" type="text" maxlength="60" placeholder="Midterm Spring 27"></label>
+  <p id="editor-problem" class="note" role="alert" hidden></p>
+  <div class="actions"><button id="editor-save" class="primary">Save layout</button></div>
+</section>
+
+<section id="screen-paper" class="screen" hidden>
+  <button class="back">Back</button>
+  <p class="step">One time only</p>
+  <h1>Photograph a front page</h1>
+  <p>Use a blank front page if you can. Next, you will draw a box over each field.</p>
+  <label>Paper size
+    <select id="paper-size">
+      <option value="1.414">A4</option>
+      <option value="1.294">Letter (a little shorter than A4)</option>
+      <option value="1.545">Legal or foolscap (longer than A4)</option>
+    </select>
+  </label>
+  <div class="actions"><button id="paper-continue" class="primary">Continue</button></div>
+</section>
+
+<dialog id="question">
+  <p id="question-text"></p>
+  <div class="buttons-row"><button id="question-no">Cancel</button><button id="question-yes" class="primary"></button></div>
+</dialog>
+
+</body>
+</html>

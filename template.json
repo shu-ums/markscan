@@ -1,0 +1,32 @@
+[
+  {
+    "id": "quiz",
+    "name": "Quiz",
+    "pageRatio": 1.414,
+    "totalMode": "read",
+    "boxes": [
+      {"key": "id", "label": "ID", "rect": [0.08, 0.13, 0.55, 0.19]},
+      {"key": "total", "label": "Total", "rect": [0.65, 0.13, 0.92, 0.19], "max": 20}
+    ]
+  },
+  {
+    "id": "midterm",
+    "name": "Midterm / Final",
+    "pageRatio": 1.3,
+    "totalMode": "read",
+    "boxes": [
+      {"key": "id", "label": "ID", "rect": [0.7, 0.163, 0.91, 0.201]},
+      {"key": "q1", "label": "Question 1", "rect": [0.2625, 0.3866, 0.3675, 0.4106], "max": 10},
+      {"key": "q2", "label": "Question 2", "rect": [0.2625, 0.4106, 0.3675, 0.4347], "max": 10},
+      {"key": "q3", "label": "Question 3", "rect": [0.2625, 0.4347, 0.3675, 0.4587], "max": 10},
+      {"key": "q4", "label": "Question 4", "rect": [0.2625, 0.4587, 0.3675, 0.4827], "max": 10},
+      {"key": "q5", "label": "Question 5", "rect": [0.2625, 0.4827, 0.3675, 0.5068], "max": 10},
+      {"key": "q6", "label": "Question 6", "rect": [0.2625, 0.5068, 0.3675, 0.5308], "max": 10},
+      {"key": "q7", "label": "Question 7", "rect": [0.2625, 0.5308, 0.3675, 0.5548], "max": 10},
+      {"key": "q8", "label": "Question 8", "rect": [0.2625, 0.5548, 0.3675, 0.5788], "max": 10},
+      {"key": "q9", "label": "Question 9", "rect": [0.2625, 0.5788, 0.3675, 0.6029], "max": 10},
+      {"key": "q10", "label": "Question 10", "rect": [0.2625, 0.6029, 0.3675, 0.6269], "max": 10},
+      {"key": "total", "label": "Total", "rect": [0.2625, 0.6269, 0.3675, 0.6509]}
+    ]
+  }
+]
